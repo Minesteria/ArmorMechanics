@@ -1,16 +1,20 @@
 [versions]
 # Core Minecraft dependencies
-paper = "1.21.11-R0.1-SNAPSHOT"
+paper = "26.3.build.278-stable"
 
 # External "hooks" or plugins that we might interact with
-mechanicsCore = "4.2.0-SNAPSHOT"
+mechanicsCore = "4.3.1"
 mythicMobs = "5.9.0"
-weaponMechanics = "4.2.0-SNAPSHOT"
+weaponMechanics = "4.3.1"
 
 # Shaded dependencies
 bstats = "3.1.0"
-commandApi = "11.1.0"
-foliaScheduler = "0.7.5"
+commandApi = "12.1.0"
+foliaScheduler = "0.8.0"
+
+# Testing dependencies
+junit = "6.1.0"
+mockito = "5.25.0"
 
 
 [libraries]
@@ -18,12 +22,16 @@ foliaScheduler = "0.7.5"
 paper = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
 
 # External "hooks" or plugins that we might interact with
-mechanicsCore   = { module = "com.cjcrafter:mechanicscore", version.ref = "mechanicsCore" }
-mythicMobs      = { module = "io.lumine:Mythic-Dist", version.ref = "mythicMobs" }
-weaponMechanics = { module = "com.cjcrafter:weaponmechanics", version.ref = "weaponMechanics" }
+mythicMobs = { module = "io.lumine:Mythic-Dist", version.ref = "mythicMobs" }
 
 # Shaded dependencies
 bstats                   = { module = "org.bstats:bstats-bukkit", version.ref = "bstats" }
 commandApi               = { module = "dev.jorel:commandapi-paper-core", version.ref = "commandApi" }
 commandApiKotlin         = { module = "dev.jorel:commandapi-kotlin-paper", version.ref = "commandApi" }
 foliaScheduler           = { module = "com.cjcrafter:foliascheduler", version.ref = "foliaScheduler" }
+
+# Testing dependencies
+junitBom                 = { module = "org.junit:junit-bom", version.ref = "junit" }
+junitJupiter             = { module = "org.junit.jupiter:junit-jupiter" }
+junitPlatformLauncher    = { module = "org.junit.platform:junit-platform-launcher" }
+mockito                  = { module = "org.mockito:mockito-core", version.ref = "mockito" }

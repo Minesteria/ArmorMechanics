@@ -16,6 +16,12 @@ Simple custom armor addon for [WeaponMechanics](https://www.spigotmc.org/resourc
 * [Getting Support](https://discord.gg/ERVgpfg)
 * [Bug Report](https://github.com/WeaponMechanics/ArmorMechanics/issues/new/choose)
 
+## Requirements
+* Paper (or Folia) 26.3 or newer, running on Java 25
+* [MechanicsCore](https://github.com/WeaponMechanics/MechanicsCore) (required)
+* [WeaponMechanics](https://github.com/WeaponMechanics/WeaponMechanics) (optional, needed for bullet and explosion resistance)
+* MythicMobs (optional, needed for the `armorMechanicsArmor` drop)
+
 ## Support the Developers
 Hey, it's a free project. Please consider donating. 
 
