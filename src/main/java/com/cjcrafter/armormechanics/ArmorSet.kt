@@ -3,7 +3,6 @@ package com.cjcrafter.armormechanics
 import me.deecaad.core.file.SerializeData
 import me.deecaad.core.file.Serializer
 import me.deecaad.core.file.SerializerException
-import javax.annotation.Nonnull
 import kotlin.jvm.optionals.getOrNull
 
 class ArmorSet : Serializer<ArmorSet> {

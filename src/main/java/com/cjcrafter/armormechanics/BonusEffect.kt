@@ -123,7 +123,7 @@ class BonusEffect : Serializer<BonusEffect> {
 
         val perWeaponExplosionResistances = HashMap<String, Double>()
         for (i in perWeaponExplosionData.indices) {
-            val split = perWeaponData[i]
+            val split = perWeaponExplosionData[i]
             val weapon = split[0].get() as String
             val resistance = split[1].get() as Double
             perWeaponExplosionResistances[weapon] = resistance

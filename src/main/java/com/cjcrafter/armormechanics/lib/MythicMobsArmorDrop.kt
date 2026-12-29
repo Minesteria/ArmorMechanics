@@ -21,7 +21,7 @@ class MythicMobsArmorDrop(config: MythicLineConfig, argument: String?) : IItemDr
         var options: Set<String> = ArmorMechanics.getInstance().armorConfigurations.keys(deep=false)
         for (temp in options) {
             if (temp.lowercase().startsWith(title.lowercase()))
-                startsWith.add(title)
+                startsWith.add(temp)
         }
 
         // Added redundancy to make sure we don't have any empty options.

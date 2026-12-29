@@ -6,6 +6,7 @@ import com.cjcrafter.armormechanics.Armor
 import com.cjcrafter.armormechanics.ArmorMechanics
 import com.cjcrafter.armormechanics.ArmorMechanicsAPI
 import com.cjcrafter.armormechanics.ArmorSet
+import com.cjcrafter.armormechanics.ArmorTags
 import com.cjcrafter.armormechanics.events.ArmorGenerateEvent
 import dev.jorel.commandapi.arguments.ArgumentSuggestions
 import dev.jorel.commandapi.kotlindsl.anyExecutor
@@ -21,7 +22,6 @@ import me.deecaad.core.file.simple.StringSerializer
 import me.deecaad.core.utils.AdventureUtil
 import me.deecaad.core.utils.EnumUtil
 import me.deecaad.core.utils.StringUtil
-import me.deecaad.weaponmechanics.utils.CustomTag
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.Style
 import org.bukkit.Bukkit
@@ -122,10 +122,9 @@ object Command {
                         return@anyExecutor
                     }
 
-                    give(sender, targets, set.helmet ?: "", data)
-                    give(sender, targets, set.chestplate ?: "", data)
-                    give(sender, targets, set.leggings ?: "", data)
-                    give(sender, targets, set.boots ?: "", data)
+                    // A set does not need to have a piece in every slot
+                    for (title in listOfNotNull(set.helmet, set.chestplate, set.leggings, set.boots))
+                        give(sender, targets, title, data)
                 }
             }
 
@@ -176,7 +175,7 @@ object Command {
         val options: Set<String> = ArmorMechanics.getInstance().armorConfigurations.keys(deep=false)
         for (temp in options) {
             if (temp.lowercase().startsWith(title.lowercase()))
-                startsWith.add(title)
+                startsWith.add(temp)
         }
         title = StringUtil.didYouMean(title, if (startsWith.isEmpty()) options else startsWith)
         val armor = ArmorMechanics.getInstance().armorConfigurations.get<Armor>(title)
@@ -205,13 +204,9 @@ object Command {
             AdventureUtil.updatePlaceholders(entity as? Player, clone)
 
             if (!dontEquip && force) {
-                if (preventRemove) {
-                    CustomTag.PREVENT_REMOVE.setInteger(clone, 1)
-                    equipment.setItem(slot, clone)
-                    return
-                }
+                if (preventRemove) ArmorTags.setPreventRemove(clone)
                 equipment.setItem(slot, clone)
-                return
+                continue
             }
             if (entity is Player) {
                 val overflow = entity.inventory.addItem(clone)
@@ -229,10 +224,10 @@ object Command {
             val entity = target as LivingEntity
             val equipment = entity.equipment!!
             if (slot == null) {
-                equipment.boots = null
-                equipment.leggings = null
-                equipment.chestplate = null
-                equipment.helmet = null
+                equipment.setBoots(null)
+                equipment.setLeggings(null)
+                equipment.setChestplate(null)
+                equipment.setHelmet(null)
             } else {
                 equipment.setItem(slot, null)
             }

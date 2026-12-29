@@ -4,7 +4,6 @@ import me.deecaad.core.file.SerializeData
 import me.deecaad.core.file.Serializer
 import me.deecaad.core.file.SerializerException
 import me.deecaad.core.file.serializers.ItemSerializer
-import me.deecaad.weaponmechanics.utils.CustomTag
 import org.bukkit.inventory.ItemStack
 
 class Armor : Serializer<Armor> {
@@ -42,7 +41,7 @@ class Armor : Serializer<Armor> {
 
         // Make sure the item knows what kind of armor it is
         val title = data.key!!
-        CustomTag.ARMOR_TITLE.setString(item, title)
+        ArmorTags.setTitle(item, title)
         item = itemSerializer.serializeRecipe(data, item)
 
         return Armor(title, item)

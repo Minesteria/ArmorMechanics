@@ -1,8 +1,7 @@
 package com.cjcrafter.armormechanics
 
 import com.cjcrafter.armormechanics.events.ArmorUpdateEvent
-import me.deecaad.core.compatibility.CompatibilityAPI
-import me.deecaad.weaponmechanics.utils.CustomTag
+import com.google.common.collect.LinkedHashMultimap
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.entity.Entity
@@ -15,6 +14,12 @@ import org.bukkit.inventory.meta.ItemMeta
 object ArmorMechanicsAPI {
 
     /**
+     * The namespaces of attribute modifiers that come from the armor's type and config. The ones from
+     * WeaponMechanicsPlus are added again by its [ArmorUpdateEvent] listener.
+     */
+    private val REPLACED_MODIFIERS = setOf("minecraft", "mechanicscore", "weaponmechanicsplus")
+
+    /**
      * Returns the armor-title associated with the given armor, or returns
      * `null` if the given item doesn't have a title.
      *
@@ -25,7 +30,7 @@ object ArmorMechanicsAPI {
         if (armor == null || !armor.hasItemMeta())
             return null
         else
-            return CustomTag.ARMOR_TITLE.getString(armor)
+            return ArmorTags.getTitle(armor)
     }
 
     fun generateArmor(armorTitle: String): ItemStack {
@@ -40,7 +45,7 @@ object ArmorMechanicsAPI {
     fun guessEquipmentSlot(item: ItemStack): EquipmentSlot? {
         // Support for new 1.21.4 equippable slot
         if (item.hasItemMeta()) {
-            val meta = item.itemMeta!!
+            val meta = item.itemMeta
             if (meta.hasEquippable())
                 return meta.equippable.slot
         }
@@ -192,11 +197,20 @@ object ArmorMechanicsAPI {
         armor.setType(templateItem.type)
         armor.setItemMeta(templateItem.itemMeta)
 
-        val meta = armor.itemMeta!!
-        old.itemMeta!!.persistentDataContainer.copyTo(meta.persistentDataContainer, true)
-        (meta as? org.bukkit.inventory.meta.Damageable)?.damage = durability!!
+        val meta = armor.itemMeta
+        old.itemMeta.persistentDataContainer.copyTo(meta.persistentDataContainer, true)
+        if (durability != null) (meta as? org.bukkit.inventory.meta.Damageable)?.damage = durability
+
+        // The template replaced all attribute modifiers, so add back the ones that belong to other plugins
+        val foreignModifiers = old.itemMeta.attributeModifiers?.entries()
+            ?.filter { it.value.key.namespace !in REPLACED_MODIFIERS } ?: listOf()
+        if (foreignModifiers.isNotEmpty()) {
+            val modifiers = LinkedHashMultimap.create(meta.attributeModifiers ?: armor.type.defaultAttributeModifiers)
+            for ((attribute, modifier) in foreignModifiers) modifiers.put(attribute, modifier)
+            meta.attributeModifiers = modifiers
+        }
         armor.setItemMeta(meta)
 
-        Bukkit.getPluginManager().callEvent(ArmorUpdateEvent(entity!!, armor, title!!))
+        if (entity != null) Bukkit.getPluginManager().callEvent(ArmorUpdateEvent(entity, armor, title))
     }
 }

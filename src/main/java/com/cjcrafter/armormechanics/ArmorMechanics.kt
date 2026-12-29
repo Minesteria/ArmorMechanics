@@ -9,6 +9,10 @@ import com.cjcrafter.armormechanics.listeners.ImmunePotionCanceller
 import com.cjcrafter.armormechanics.listeners.MythicMobsListener
 import com.cjcrafter.armormechanics.listeners.PreventRemoveListener
 import com.cjcrafter.armormechanics.listeners.WeaponMechanicsDamageListener
+import com.cjcrafter.armormechanics.listeners.WeaponMechanicsReloadListener
+import com.cjcrafter.armormechanics.placeholders.PBulletResistance
+import com.cjcrafter.armormechanics.placeholders.PExplosionResistance
+import com.cjcrafter.armormechanics.placeholders.PPotionImmunities
 import me.deecaad.core.MechanicsPlugin
 import me.deecaad.core.events.QueueSerializerEvent
 import me.deecaad.core.file.Configuration
@@ -18,9 +22,9 @@ import me.deecaad.core.file.JarInstancer
 import me.deecaad.core.file.RootFileReader
 import me.deecaad.core.file.SearchMode
 import me.deecaad.core.file.SerializerInstancer
+import me.deecaad.core.placeholder.PlaceholderHandlers
 import org.bstats.charts.SimplePie
-import org.bukkit.event.EventHandler
-import org.bukkit.event.Listener
+import org.bukkit.event.HandlerList
 import java.util.concurrent.Callable
 import java.util.concurrent.CompletableFuture
 import java.util.jar.JarFile
@@ -32,8 +36,16 @@ class ArmorMechanics : MechanicsPlugin(bStatsId = 15777) {
     var setConfigurations: Configuration = FastConfiguration()
         private set
 
+    // Automatically reload ArmorMechanics if WeaponMechanics reloads
+    private val reloadListener = WeaponMechanicsReloadListener { reload() }
+
     override fun onLoad() {
         INSTANCE = this
+
+        // Before any config is loaded, so that all configs may use the placeholders
+        for (placeholder in listOf(PBulletResistance(), PExplosionResistance(), PPotionImmunities()))
+            PlaceholderHandlers.REGISTRY.overwrite(placeholder)
+
         super.onLoad()
     }
 
@@ -44,13 +56,11 @@ class ArmorMechanics : MechanicsPlugin(bStatsId = 15777) {
 
     override fun handleConfigs(): CompletableFuture<Void> {
         // Look for all serializers/validators in the jar
-        val jar = JarFile(file)
-        val serializers = SerializerInstancer(jar).createAllInstances(classLoader, SearchMode.ON_DEMAND)
-        val validators = JarInstancer(jar).createAllInstances(IValidator::class.java, classLoader, SearchMode.ON_DEMAND)
-
         val event = QueueSerializerEvent(this, dataFolder)
-        event.addSerializers(serializers)
-        event.addValidators(validators)
+        JarFile(file).use { jar ->
+            event.addSerializers(SerializerInstancer(jar).createAllInstances(classLoader, SearchMode.ON_DEMAND))
+            event.addValidators(JarInstancer(jar).createAllInstances(IValidator::class.java, classLoader, SearchMode.ON_DEMAND))
+        }
         server.pluginManager.callEvent(event)
 
         armorConfigurations = RootFileReader(this, Armor::class.java, "armors")
@@ -71,6 +81,10 @@ class ArmorMechanics : MechanicsPlugin(bStatsId = 15777) {
     }
 
     override fun handleListeners(): CompletableFuture<Void> {
+        // When 2 reloads overlap (like /wm reload during /am reload), this method is called twice in a
+        // row. Always start clean, so that listeners never stack.
+        HandlerList.unregisterAll(this)
+
         server.pluginManager.run {
             val plugin = this@ArmorMechanics
             registerEvents(ArmorEquipListener(), plugin)
@@ -94,16 +108,12 @@ class ArmorMechanics : MechanicsPlugin(bStatsId = 15777) {
                 }
             }
 
-            // Automatically reload ArmorMechanics if WeaponMechanics reloads (only after 20 ticks to avoid
-            // the first load from WM)
-            foliaScheduler.global().runDelayed(Runnable {
-                registerEvents(object : Listener {
-                    @EventHandler
-                    fun onQueue(event: QueueSerializerEvent) {
-                        if ("WeaponMechanics" == event.sourceName) reload()
-                    }
-                }, plugin)
-            }, 20L)
+            registerEvents(reloadListener, plugin)
+        }
+
+        // Skip the first load from WM, which is within the first 20 ticks
+        if (!reloadListener.armed) {
+            foliaScheduler.global().runDelayed(Runnable { reloadListener.armed = true }, 20L)
         }
 
         return super.handleListeners()

@@ -6,7 +6,10 @@ import me.deecaad.core.events.EntityEquipmentEvent
 import org.bukkit.entity.LivingEntity
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
+import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.EquipmentSlot
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 class ArmorUpdateListener : Listener {
 
@@ -18,7 +21,12 @@ class ArmorUpdateListener : Listener {
         val timestamp: Int
     )
 
-    private val entityEquipTimestamps = mutableMapOf<LivingEntity, EntityEquipTimestamp>()
+    private val entityEquipTimestamps = ConcurrentHashMap<UUID, EntityEquipTimestamp>()
+
+    @EventHandler
+    fun onQuit(event: PlayerQuitEvent) {
+        entityEquipTimestamps.remove(event.player.uniqueId)
+    }
 
     @EventHandler
     fun onEquip(event: EntityEquipmentEvent) {
@@ -28,7 +36,7 @@ class ArmorUpdateListener : Listener {
 
         // We need to do this timestamp check to avoid infinite loops.
         val currentTick = event.entity.ticksLived
-        val previousTimestamp = entityEquipTimestamps[entity]
+        val previousTimestamp = entityEquipTimestamps[entity.uniqueId]
         if (previousTimestamp != null && previousTimestamp.slot == event.slot && currentTick == previousTimestamp.timestamp) {
             // If the last time we updated this armor was less than 2 ticks ago,
             // then we don't need to update it again.
@@ -53,7 +61,7 @@ class ArmorUpdateListener : Listener {
             if (event.equipped != item) return@Runnable
 
             // Save the timestamp so we can check it next time
-            entityEquipTimestamps[entity] = EntityEquipTimestamp(event.slot, entity.ticksLived)
+            entityEquipTimestamps[entity.uniqueId] = EntityEquipTimestamp(event.slot, entity.ticksLived)
 
             ArmorMechanicsAPI.update(entity, item)
             equipment.setItem(event.slot, item)
